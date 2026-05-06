@@ -1,0 +1,38 @@
+# Dépendances
+node_modules/
+
+# Build
+dist/
+build/
+
+# Environnement — NE JAMAIS COMMITTER
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+backend-dev.out.log
+backend-dev.err.log
+dev.out.log
+dev.err.log
+frontend-dev.log
+
+# Node local (binaire embarqué)
+.node/
+
+# Archives et captures
+*.zip
+*.tar.gz
+*.png
+*.jpg
+*.jpeg
+
+# Dossiers outils
+_bootstrap/
+.figma-make-design/
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db

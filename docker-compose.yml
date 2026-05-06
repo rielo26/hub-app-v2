@@ -1,0 +1,23 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      GRIST_BASE_URL: http://grist-mock:8484
+      GRIST_DOC_ID: dev-doc
+      GRIST_API_KEY: dev-api-key
+      SESSION_SECRET: dev-session-secret-at-least-32-chars!!
+    ports:
+      - "3001:3001"

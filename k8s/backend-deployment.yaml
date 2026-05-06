@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hub-backend-config
+data:
+  NODE_ENV: "production"
+  PORT: "3001"
+  GRIST_BASE_URL: "http://grist-service:8484"
+  GRIST_DOC_ID: ""
+  PROCONNECT_ISSUER: ""
+  PROCONNECT_CLIENT_ID: ""
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hub-backend
+  labels:
+    app: hub-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hub-backend
+  template:
+    metadata:
+      labels:
+        app: hub-backend
+    spec:
+      containers:
+        - name: backend
+          image: hub-backend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3001
+          envFrom:
+            - configMapRef:
+                name: hub-backend-config
+            - secretRef:
+                name: hub-backend-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hub-backend
+spec:
+  type: ClusterIP
+  selector:
+    app: hub-backend
+  ports:
+    - name: http
+      port: 3001
+      targetPort: 3001
