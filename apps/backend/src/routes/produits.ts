@@ -165,6 +165,7 @@ export async function produitsRoutes(app: FastifyInstance) {
     }
 
     await gristService.patchRecord(HUB_PRODUCT_TABLE_ID, hubId, fields);
+    gristService.clearCache(PRODUCT_TABLE_ID);
     await historiqueService.logPatch(
       hubId,
       toNullableString(record.fields.Nom_projet) ?? `Produit #${hubId}`,

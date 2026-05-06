@@ -21,7 +21,7 @@ export function gristRowToProduit(row: GristRow<RawFields>): Produit {
       toNullableString(fields.Nom_projet) ??
       toNullableString(fields.Cle_Source) ??
       `Produit #${row.id}`,
-    statut: hubStatut ?? toNullableString(fields.Statut),
+    statut: hubStatut,
     statutValide: hubStatut !== null && !isSourceManagedField(sourceFields, "statut"),
     contexte: toNullableString(fields.Contexte_projet),
     objectif: toNullableString(fields.Objectif_projet),

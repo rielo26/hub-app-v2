@@ -1,5 +1,6 @@
 import { buildApp } from "./app.js";
 import { env } from "./config/env.js";
+import { GristService } from "./services/grist.service.js";
 
 const app = await buildApp();
 
@@ -14,6 +15,11 @@ app.log.info(
 
 try {
   await app.listen({ host: "0.0.0.0", port: env.PORT });
+  const gristService = new GristService();
+  app.log.info("Grist cache warming VUE_FICHE_Produit");
+  void gristService.getRecords("VUE_FICHE_Produit").catch((error) => {
+    app.log.warn({ error }, "Grist cache warming VUE_FICHE_Produit failed");
+  });
 } catch (error) {
   app.log.error(error);
   process.exit(1);

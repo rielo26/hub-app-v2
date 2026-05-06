@@ -1,4 +1,4 @@
-import type { ProduitHUBEditFields, StatutMapping } from "@hub/shared";
+import type { Produit, ProduitHUBEditFields, StatutMapping } from "@hub/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { produitUseCase } from "../../data/di";
@@ -41,6 +41,22 @@ export function useFicheProduitViewModel(id: string | undefined) {
       }
 
       return produitUseCase.patchHUBFields(hubId, fields);
+    },
+    onMutate: async (fields) => {
+      await queryClient.cancelQueries({ queryKey: ["produit", id] });
+
+      const previousProduit = queryClient.getQueryData<Produit | null>(["produit", id]);
+
+      queryClient.setQueryData<Produit | null>(["produit", id], (current) =>
+        current ? applyHubPatchToProduit(current, fields) : current
+      );
+
+      return { previousProduit };
+    },
+    onError: (_error, _fields, context) => {
+      if (context?.previousProduit !== undefined) {
+        queryClient.setQueryData(["produit", id], context.previousProduit);
+      }
     },
     onSuccess: async () => {
       await Promise.all([
@@ -101,6 +117,12 @@ export function useFicheProduitViewModel(id: string | undefined) {
     statutMappingError: statutMappingQuery.error,
     patchHubError: patchMutation.error,
     resolveConflictError: resolveConflictMutation.error,
+    onResolveField: (_key: string, _winner: "hub" | "sdpc") => {
+      console.log("TODO resolveField", _key, _winner);
+    },
+    onResolveAll: (_winner: "hub" | "sdpc") => {
+      console.log("TODO resolveAll", _winner);
+    },
     patchHub: (fields: Partial<ProduitHUBEditFields>) => patchMutation.mutateAsync(fields),
     resolveConflict: (fieldKey: keyof ProduitHUBEditFields, action: ResolveConflictAction) =>
       resolveConflictMutation.mutateAsync({ fieldKey, action })
@@ -120,4 +142,25 @@ async function fetchStatutMapping(): Promise<StatutMapping[]> {
 
   const payload = (await response.json()) as unknown;
   return Array.isArray(payload) ? (payload as StatutMapping[]) : [];
+}
+
+function applyHubPatchToProduit(produit: Produit, fields: Partial<ProduitHUBEditFields>): Produit {
+  const next = { ...produit };
+
+  if ("statut" in fields) next.statut = fields.statut ?? null;
+  if ("Contexte_projet" in fields) next.contexte = fields.Contexte_projet ?? null;
+  if ("Enjeux_projet" in fields) next.enjeux = fields.Enjeux_projet ?? null;
+  if ("Acteurs_projet" in fields) next.acteurs = fields.Acteurs_projet ?? null;
+  if ("Equipe_metier" in fields) next.equipeMetier = fields.Equipe_metier ?? null;
+  if ("Product_manager" in fields) next.productManager = fields.Product_manager ?? null;
+  if ("Acteurs_metier_SI_applicatif" in fields) {
+    next.acteursMetierSI = fields.Acteurs_metier_SI_applicatif ?? null;
+  }
+  if ("Product_owner" in fields) next.productOwner = fields.Product_owner ?? null;
+  if ("Designer" in fields) next.designer = fields.Designer ?? null;
+  if ("Architecte_SI" in fields) next.architecteSI = fields.Architecte_SI ?? null;
+  if ("Developpeur" in fields) next.developpeur = fields.Developpeur ?? null;
+  if ("Production" in fields) next.production = fields.Production ?? null;
+
+  return next;
 }

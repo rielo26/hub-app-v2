@@ -1,12 +1,12 @@
-import { createBrowserRouter, Navigate, Outlet } from "react-router-dom";
+import { createBrowserRouter, Outlet } from "react-router-dom";
 
-import { FicheProduitPage, ProduitsPage } from "../presentation/pages";
+import { FicheProduitPage, HomePage, ProduitsPage } from "../presentation/pages";
 import { paths } from "./paths";
 
 export const router = createBrowserRouter([
   {
     path: paths.home,
-    element: <Navigate replace to={paths.produits} />
+    element: <HomePage />
   },
   {
     path: paths.produits,

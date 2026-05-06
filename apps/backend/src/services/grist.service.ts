@@ -8,19 +8,20 @@ type GristRecordsResponse<TFields extends Record<string, unknown>> = {
 };
 
 export class GristService {
-  private readonly cacheTtlMs = 30_000;
-  private readonly recordsCache = new Map<string, unknown[]>();
-  private readonly recordsCacheTimestamps = new Map<string, number>();
+  private static readonly recordsCache = new Map<string, unknown[]>();
+  private static readonly recordsCacheTimestamps = new Map<string, number>();
+  private readonly cacheTtlMs = 300_000;
 
   async getRecords<TFields extends Record<string, unknown>>(
     tableId: string
   ): Promise<Array<GristRow<TFields>>> {
     if (this.isCacheValid(tableId)) {
-      return this.recordsCache.get(tableId) as Array<GristRow<TFields>>;
+      return GristService.recordsCache.get(tableId) as Array<GristRow<TFields>>;
     }
 
     const baseUrl = env.GRIST_BASE_URL.replace(/\/$/, "");
     const url = `${baseUrl}/api/docs/${encodeURIComponent(env.GRIST_DOC_ID)}/tables/${encodeURIComponent(tableId)}/records`;
+    const fetchStartedAt = Date.now();
 
     const response = await request(url, {
       method: "GET",
@@ -38,8 +39,14 @@ export class GristService {
 
     const payload = JSON.parse(bodyText) as GristRecordsResponse<TFields>;
     const records = Array.isArray(payload.records) ? payload.records : [];
-    this.recordsCache.set(tableId, records);
-    this.recordsCacheTimestamps.set(tableId, Date.now());
+    const lastCacheWriteAt = GristService.recordsCacheTimestamps.get(tableId);
+    if (lastCacheWriteAt !== undefined && lastCacheWriteAt >= fetchStartedAt) {
+      return records;
+    }
+
+    GristService.recordsCache.set(tableId, records);
+    const cacheWriteAt = Date.now();
+    GristService.recordsCacheTimestamps.set(tableId, cacheWriteAt);
     return records;
   }
 
@@ -121,13 +128,19 @@ export class GristService {
     }
   }
 
+  clearCache(tableId: string): void {
+    GristService.recordsCache.delete(tableId);
+    GristService.recordsCacheTimestamps.set(tableId, Date.now());
+  }
+
   private isCacheValid(tableId: string): boolean {
-    const insertedAt = this.recordsCacheTimestamps.get(tableId);
+    if (!GristService.recordsCache.has(tableId)) return false;
+
+    const insertedAt = GristService.recordsCacheTimestamps.get(tableId);
     return insertedAt !== undefined && Date.now() - insertedAt < this.cacheTtlMs;
   }
 
   private invalidateCache(tableId: string): void {
-    this.recordsCache.delete(tableId);
-    this.recordsCacheTimestamps.delete(tableId);
+    this.clearCache(tableId);
   }
 }

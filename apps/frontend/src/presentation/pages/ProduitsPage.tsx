@@ -1,130 +1,152 @@
+import type { Produit } from "@hub/shared";
 import { useMemo, useState } from "react";
-import { Outlet, useMatch, useNavigate } from "react-router-dom";
+import { Outlet, useMatch, useNavigate, useSearchParams } from "react-router-dom";
 
 import { paths } from "../../router/paths";
-import { SourcePill } from "../components/fiche/FicheUI";
-import { AppShell } from "../components/layout";
+import { AppHeader } from "../components/layout/AppHeader";
+import { AppSubnav } from "../components/layout/AppSubnav";
+import { FilterSelect } from "../components/produits/FilterSelect";
+import { ProduitCard } from "../components/produits/ProduitCard";
 import { useProduitsViewModel } from "../viewmodels";
+
+const STATUTS = ["En RUN", "En construction", "En fin de vie", "Décommissionné"];
 
 export function ProduitsPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const match = useMatch(paths.produitDetail);
   const selectedId = match?.params.id;
   const { produits, isLoading, error } = useProduitsViewModel();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [statutFilter, setStatutFilter] = useState("");
+  const [sourceFilter, setSourceFilter] = useState("");
+  const [conflictOnly, setConflictOnly] = useState(() => searchParams.get("conflict") === "1");
 
-  const statutOptions = useMemo(
+  const sourceOptions = useMemo(
     () =>
-      [...new Set(produits.map((produit) => produit.statut).filter(isFilledString))].sort(
+      [...new Set(produits.map((produit) => produit.source).filter(isFilledString))].sort(
         (a, b) => a.localeCompare(b, "fr")
       ),
     [produits]
   );
 
   const produitsFiltres = useMemo(() => {
-    const normalizedSearch = search.toLowerCase();
+    const normalizedSearch = search.trim().toLowerCase();
 
     return produits.filter((produit) => {
-      const matchSearch = produit.nom.toLowerCase().includes(normalizedSearch);
+      const matchSearch = normalizedSearch === "" || getSearchText(produit).includes(normalizedSearch);
       const matchStatut = statutFilter === "" || produit.statut === statutFilter;
+      const matchSource = sourceFilter === "" || produit.source === sourceFilter;
 
-      return matchSearch && matchStatut;
+      return matchSearch && matchStatut && matchSource;
     });
-  }, [produits, search, statutFilter]);
+  }, [produits, search, sourceFilter, statutFilter]);
+
+  function openProduit(id: number | string) {
+    navigate(paths.produitDetailHref(String(id)));
+  }
 
   function closeModal() {
     navigate(paths.produits);
   }
 
   return (
-    <AppShell>
-      <div className="hub-products-layout">
-        <div className="hub-products-toolbar">
-          <div className="hub-products-filters">
-            <div className="fr-input-group">
-              <input
-                className="fr-input"
-                id="search-produit"
-                placeholder="Nom du produit..."
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </div>
+    <div className="hb-products-shell">
+      <AppHeader />
+      <AppSubnav />
 
-            <div className="fr-select-group">
-              <select
-                className="fr-select"
-                id="filter-statut"
-                {...selectPlaceholder("Tous les statuts")}
-                value={statutFilter}
-                onChange={(event) => setStatutFilter(event.target.value)}
-              >
-                <option value="">Tous les statuts</option>
-                {statutOptions.map((statut) => (
-                  <option key={statut} value={statut}>
-                    {statut}
-                  </option>
-                ))}
-              </select>
-            </div>
+      <main className="hb-products">
+        <header className="hb-products-head">
+          <div>
+            <p className="hb-products-eyebrow">Catalogue</p>
+            <h1>Produits</h1>
+            <p>Explorez les produits du SI, leurs statuts, sources et responsabilités.</p>
           </div>
-          <div className="hub-products-count">
-            {produitsFiltres.length} produit{produitsFiltres.length !== 1 ? "s" : ""}
-            {produits.length !== produitsFiltres.length ? ` sur ${produits.length}` : ""}
+          <div className="hb-products-actions">
+            <button className="fr-btn fr-btn--secondary" type="button" onClick={() => console.log("TODO export")}>
+              Exporter
+            </button>
+            <button className="fr-btn" type="button" onClick={() => navigate("/produits/nouveau")}>
+              Nouveau produit
+            </button>
           </div>
+        </header>
+
+        <section className="hb-products-panel" aria-label="Filtres produits">
+          <div className="hb-products-search">
+            <label className="fr-label" htmlFor="search-produit">
+              Recherche
+            </label>
+            <input
+              className="fr-input"
+              id="search-produit"
+              placeholder="Nom, équipe, product manager, technologie..."
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+
+          <FilterSelect
+            id="filter-statut"
+            label="Statut"
+            options={STATUTS}
+            placeholder="Tous les statuts"
+            value={statutFilter}
+            onChange={setStatutFilter}
+          />
+
+          <FilterSelect
+            id="filter-source"
+            label="Source"
+            options={sourceOptions}
+            placeholder="Toutes les sources"
+            value={sourceFilter}
+            onChange={setSourceFilter}
+          />
+
+          <button
+            className={`hb-conflict-toggle ${conflictOnly ? "is-active" : ""}`}
+            type="button"
+            aria-pressed={conflictOnly}
+            onClick={() => setConflictOnly((current) => !current)}
+          >
+            Conflits seulement
+          </button>
+        </section>
+
+        <div className="hb-products-summary">
+          {produitsFiltres.length} produit{produitsFiltres.length !== 1 ? "s" : ""}
+          {produits.length !== produitsFiltres.length ? ` sur ${produits.length}` : ""}
         </div>
 
         {isLoading ? <LoadingState /> : null}
         {error && !isLoading ? <ErrorState error={error} /> : null}
 
-        {!isLoading && !error ? (
-          <div className="hub-products-grid">
+        {!isLoading && !error && produitsFiltres.length > 0 ? (
+          <section className="hb-products-grid" aria-label="Liste des produits">
             {produitsFiltres.map((produit) => (
-              <button
-                key={produit.id}
-                className={`hub-prod-card ${selectedId === String(produit.id) ? "hub-prod-card--active" : ""}`}
-                onClick={() => navigate(paths.produitDetailHref(String(produit.id)))}
-                type="button"
-              >
-                <div className="hub-prod-card-header">
-                  <span className="hub-prod-card-nom">{produit.nom}</span>
-                  {produit.statut ? (
-                    <span className="hub-prod-card-badges">
-                      <span className="fr-badge">{produit.statut}</span>
-                      {!produit.statutValide ? <SourcePill source="metier" locked={false} /> : null}
-                    </span>
-                  ) : null}
-                </div>
-                {produit.contexte ? (
-                  <span className="hub-prod-card-desc">{produit.contexte}</span>
-                ) : null}
-                <div className="hub-prod-card-footer">
-                  {produit.source ? <span className="fr-badge fr-badge--blue-cumulus">{produit.source}</span> : null}
-                  {produit.productManager ? (
-                    <span className="hub-prod-card-sub">{produit.productManager}</span>
-                  ) : null}
-                </div>
-              </button>
+              <ProduitCard key={produit.id} produit={produit} onOpen={openProduit} />
             ))}
-          </div>
+          </section>
         ) : null}
 
-        {!isLoading && selectedId ? (
-          <div className="hub-modal-overlay" onClick={closeModal} role="presentation">
-            <div
-              aria-modal="true"
-              className="hub-modal"
-              onClick={(event) => event.stopPropagation()}
-              role="dialog"
-            >
-              <Outlet context={{ closeModal }} />
-            </div>
+        {!isLoading && !error && produitsFiltres.length === 0 ? (
+          <div className="hb-products-empty">
+            <h2>Aucun résultat</h2>
+            <p>Essayez une autre recherche ou modifiez les filtres.</p>
           </div>
         ) : null}
-      </div>
-    </AppShell>
+      </main>
+
+      {selectedId ? (
+        <div className="hub-modal-overlay" onClick={closeModal} role="presentation">
+          <div onClick={(event) => event.stopPropagation()}>
+            <Outlet context={{ closeModal }} />
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -146,10 +168,18 @@ function ErrorState({ error }: { error: unknown }) {
   );
 }
 
-function isFilledString(value: string | null): value is string {
-  return Boolean(value);
+function getSearchText(produit: Produit): string {
+  return [
+    produit.nom,
+    produit.equipeMetier,
+    produit.productManager,
+    ...(produit.technos ?? [])
+  ]
+    .filter(isFilledString)
+    .join(" ")
+    .toLowerCase();
 }
 
-function selectPlaceholder(value: string): Record<"placeholder", string> {
-  return { placeholder: value };
+function isFilledString(value: string | null): value is string {
+  return Boolean(value);
 }
