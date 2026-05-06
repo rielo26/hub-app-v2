@@ -16,9 +16,13 @@ app.log.info(
 try {
   await app.listen({ host: "0.0.0.0", port: env.PORT });
   const gristService = new GristService();
-  app.log.info("Grist cache warming VUE_FICHE_Produit");
-  void gristService.getRecords("VUE_FICHE_Produit").catch((error) => {
-    app.log.warn({ error }, "Grist cache warming VUE_FICHE_Produit failed");
+  app.log.info("Grist cache warming VUE_FICHE_Produit, HUB_Catalogue_Produits, SDPC_Produits");
+  void Promise.all([
+    gristService.getRecords("VUE_FICHE_Produit"),
+    gristService.getRecords("HUB_Catalogue_Produits"),
+    gristService.getRecords("SDPC_Produits")
+  ]).catch((error) => {
+    app.log.warn({ error }, "Grist cache warming failed");
   });
 } catch (error) {
   app.log.error(error);

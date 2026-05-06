@@ -1,4 +1,4 @@
-import type { GristRow, Produit } from "@hub/shared";
+import type { FieldDiff, GristRow, Produit } from "@hub/shared";
 import {
   toNullableBoolean,
   toNullablePositiveNumber,
@@ -61,7 +61,8 @@ export function gristRowToProduit(row: GristRow<RawFields>): Produit {
     impactPerteDonnees: toNullableString(fields.Impact_perte_donnees),
     impactDefaillance: toNullableString(fields.Impact_defaillance),
     batchs: toNullableString(fields.Batchs),
-    technos: toStringArray(fields.Technos)
+    technos: toStringArray(fields.Technos),
+    conflictDiff: (row as { conflictDiff?: Record<string, FieldDiff> }).conflictDiff ?? undefined
   };
 }
 

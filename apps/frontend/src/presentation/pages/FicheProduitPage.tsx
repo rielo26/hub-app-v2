@@ -75,22 +75,31 @@ export function FicheProduitPage() {
 }
 
 function buildFields(produit: Produit): Record<string, FieldEntry> {
+  const diff = produit.conflictDiff ?? {};
   const sourceFields = parseSourceFields(produit.sourceFields);
-  const isManaged = (key: string) => key in sourceFields;
+  const get = (key: string, fallback: string | null): FieldEntry => {
+    const entry = diff[key];
+    if (entry) {
+      return {
+        hub: entry.hub,
+        sdpc: entry.sdpc,
+        source: entry.source === "SDPC" ? "SDPC" : null,
+        conflict: entry.conflict
+      };
+    }
 
-  // VUE_FICHE_Produit - colonnes a ajouter pour support conflit complet :
-  // Contexte_projet_hub, Contexte_projet_sdpc, Contexte_projet_conflict
-  // Enjeux_projet_hub, Enjeux_projet_sdpc, Enjeux_projet_conflict
-  // Acteurs_projet_hub, Acteurs_projet_sdpc, Acteurs_projet_conflict
-  // statut_hub, statut_sdpc, statut_conflict
-  // Equipe_metier_hub, Equipe_metier_sdpc, Equipe_metier_conflict
-  // Product_manager_hub, Product_manager_sdpc, Product_manager_conflict
+    return {
+      hub: fallback,
+      sdpc: null,
+      source: key in sourceFields ? "SDPC" : null,
+      conflict: false
+    };
+  };
+
   return {
     contexte: {
-      hub: produit.contexte,
-      sdpc: null,
-      source: isManaged("Contexte_projet") ? "SDPC" : null,
-      conflict: false
+      ...get("Contexte_projet", produit.contexte),
+      hub: produit.contexte
     },
     objectif: {
       hub: produit.objectif,
@@ -98,17 +107,7 @@ function buildFields(produit: Produit): Record<string, FieldEntry> {
       source: "SDPC",
       conflict: false
     },
-    enjeux: {
-      hub: produit.enjeux,
-      sdpc: null,
-      source: isManaged("Enjeux_projet") ? "SDPC" : null,
-      conflict: false
-    },
-    acteursProjet: {
-      hub: produit.acteurs,
-      sdpc: null,
-      source: isManaged("Acteurs_projet") ? "SDPC" : null,
-      conflict: false
-    }
+    enjeux: get("Enjeux_projet", produit.enjeux),
+    acteursProjet: get("Acteurs_projet", produit.acteurs)
   };
 }

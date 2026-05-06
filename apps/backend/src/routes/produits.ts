@@ -5,6 +5,7 @@ import type {
   ProduitHUBDAEditFields,
   ProduitHUBEditFields,
   ProduitSDPC,
+  FieldDiff,
   StatutMapping
 } from "@hub/shared";
 import { toNullableString } from "@hub/shared";
@@ -22,6 +23,15 @@ const HUB_PRODUCT_TABLE_ID = "HUB_Catalogue_Produits";
 const SDPC_PRODUCT_TABLE_ID = "SDPC_Produits";
 const STATUT_MAPPING_TABLE_ID = "STATUT_MAPPING";
 const HISTORIQUE_TABLE_ID = "HISTORIQUE";
+const SDPC_FIELD_MAP: Record<string, string> = {
+  Nom_projet: "Produit",
+  Contexte_projet: "Description",
+  Enjeux_projet: "Indicateurs_d_impact_et_enjeux_du_produit",
+  Equipe_metier: "Equipe",
+  Product_manager: "Product_Manager_Chef_de_projet",
+  statut: "Statut_actuel",
+  Acteurs_projet: "Acteurs_projet"
+};
 const HUB_EDIT_FIELDS = [
   "statut",
   "Nom_projet",
@@ -64,6 +74,7 @@ const HUB_PATCH_FIELDS = [...HUB_EDIT_FIELDS, ...HUB_DA_EDIT_FIELDS, "source_fie
 
 type ProduitFields = Record<string, unknown>;
 type ProduitRow = GristRow<ProduitFields>;
+type ProduitRowWithDiff = ProduitRow & { conflictDiff?: Record<string, FieldDiff> };
 type StatutMappingFields = Record<string, unknown>;
 type HistoriqueQuery = {
   record_id?: string;
@@ -95,7 +106,7 @@ export async function produitsRoutes(app: FastifyInstance) {
     return records.map(toStatutMapping);
   });
 
-  app.get<{ Params: { id: string } }>("/api/produits/:id", async (request, reply): Promise<ProduitRow | null> => {
+  app.get<{ Params: { id: string } }>("/api/produits/:id", async (request, reply): Promise<ProduitRowWithDiff | null> => {
     let records: ProduitRow[] = [];
 
     try {
@@ -108,9 +119,10 @@ export async function produitsRoutes(app: FastifyInstance) {
     const record = records.find((item) => item.id === recordId) ?? null;
     if (!record) {
       reply.code(404);
+      return null;
     }
 
-    return record;
+    return { ...record, conflictDiff: await buildConflictDiff(gristService, record) };
   });
 
   app.get<{ Params: { hubId: string } }>("/api/hub-produits/:hubId", async (request, reply): Promise<ProduitHUB | null> => {
@@ -234,26 +246,51 @@ function toStatutMapping(row: GristRow<StatutMappingFields>): StatutMapping {
   };
 }
 
+async function buildConflictDiff(gristService: GristService, record: ProduitRow): Promise<Record<string, FieldDiff> | undefined> {
+  const hubId = Number(record.fields.Produit);
+  if (!Number.isInteger(hubId) || hubId <= 0) return undefined;
+  const hubRecords = await gristService.getRecords<ProduitFields>(HUB_PRODUCT_TABLE_ID);
+  const hubRecord = hubRecords.find((item) => item.id === hubId);
+  if (!hubRecord) return undefined;
+  const refSdpc = Number(hubRecord.fields.ref_sdpc);
+  if (!Number.isInteger(refSdpc) || refSdpc <= 0) return undefined;
+  const sdpcRecords = await gristService.getRecords<ProduitFields>(SDPC_PRODUCT_TABLE_ID);
+  const sdpcRecord = sdpcRecords.find((item) => item.id === refSdpc);
+  if (!sdpcRecord) return undefined;
+  const sourceFields = parseSourceFields(toNullableString(hubRecord.fields.source_fields));
+  return Object.keys(sourceFields).reduce<Record<string, FieldDiff>>((diff, hubKey) => {
+    const sdpcKey = SDPC_FIELD_MAP[hubKey];
+    if (!sdpcKey) return diff;
+    const hub = toNullableString(hubRecord.fields[hubKey]);
+    const sdpc = toNullableString(sdpcRecord.fields[sdpcKey]);
+    diff[hubKey] = { hub, sdpc, source: sourceFields[hubKey] ?? "SDPC", conflict: hub !== null && sdpc !== null && hub !== sdpc };
+    return diff;
+  }, {});
+}
+
+function parseSourceFields(raw: string | null): Record<string, string> {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, string] =>
+      typeof entry[1] === "string" && entry[1].trim() !== ""
+    ));
+  } catch { return {}; }
+}
+
 async function requireAuthenticated(request: FastifyRequest, reply: FastifyReply) {
-  if (!request.user) {
-    reply.code(401);
-    return reply.send({ error: "Non authentifié" });
-  }
+  if (!request.user) { reply.code(401); return reply.send({ error: "Non authentifié" }); }
 }
 
 function sanitizeHubEditFields(body: unknown): Record<string, unknown> {
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return {};
-  }
-
+  if (!body || typeof body !== "object" || Array.isArray(body)) return {};
   const bodyRecord = body as Record<string, unknown>;
   const fields: Record<string, unknown> = {};
-
   for (const field of HUB_PATCH_FIELDS) {
     if (Object.prototype.hasOwnProperty.call(bodyRecord, field)) {
       fields[field] = bodyRecord[field];
     }
   }
-
   return fields;
 }

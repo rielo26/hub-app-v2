@@ -220,6 +220,7 @@ VITE_API_BASE_URL=http://localhost:3001   # dev (proxy Vite)
 | 42 | 2026-05-06 | Nettoyage logs diagnostic #41 | ✅ DONE |
 | 43 | 2026-05-06 | Système d'approbation conflits SDPC + footer édition (Lots 5 + #37) | ✅ DONE |
 | 44 | 2026-05-06 | Recentrage lecture fiche sur VUE_FICHE_Produit uniquement | ✅ DONE |
+| 45 | 2026-05-06 | conflictDiff backend générique — VUE+HUB+SDPC cachés | ✅ DONE |
 
 ---
 

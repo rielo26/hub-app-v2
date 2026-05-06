@@ -33,7 +33,7 @@ export class GristProduitRepository implements IProduitRepository {
 
     const payload = (await response.json()) as unknown;
     return payload && typeof payload === "object" && "fields" in payload
-      ? gristRowToProduit(payload as { id: number; fields: Record<string, unknown> })
+      ? gristRowToProduit(payload as { id: number; fields: Record<string, unknown>; conflictDiff?: Record<string, unknown> })
       : null;
   }
 }

@@ -244,7 +244,10 @@ export type Produit = {
   impactDefaillance: string | null;
   batchs: string | null;
   technos: string[] | null;
+  conflictDiff?: Record<string, FieldDiff>;
 };
+
+export type FieldDiff = { hub: string | null; sdpc: string | null; source: string; conflict: boolean };
 
 export type StatutMapping = {
   statut_source: string;
