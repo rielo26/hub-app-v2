@@ -1,4 +1,4 @@
-import type { Produit, ProduitHUBEditFields, ProduitSDPC } from "@hub/shared";
+import type { Produit, ProduitHUBEditFields } from "@hub/shared";
 import { useState } from "react";
 import { useOutletContext, useParams } from "react-router-dom";
 
@@ -54,7 +54,7 @@ export function FicheProduitPage() {
 
   const enrichedProduit: ProduitWithFields = {
     ...produit,
-    fields: buildFields(produit, vm.sdpcData)
+    fields: buildFields(produit)
   };
 
   return (
@@ -74,17 +74,22 @@ export function FicheProduitPage() {
   );
 }
 
-function buildFields(produit: Produit, sdpcData: ProduitSDPC | null): Record<string, FieldEntry> {
+function buildFields(produit: Produit): Record<string, FieldEntry> {
   const sourceFields = parseSourceFields(produit.sourceFields);
   const isManaged = (key: string) => key in sourceFields;
-  const hasConflict = (hub: string | null, sdpc: string | null, key: string) =>
-    isManaged(key) && hub !== null && sdpc !== null && hub !== sdpc;
 
+  // VUE_FICHE_Produit - colonnes a ajouter pour support conflit complet :
+  // Contexte_projet_hub, Contexte_projet_sdpc, Contexte_projet_conflict
+  // Enjeux_projet_hub, Enjeux_projet_sdpc, Enjeux_projet_conflict
+  // Acteurs_projet_hub, Acteurs_projet_sdpc, Acteurs_projet_conflict
+  // statut_hub, statut_sdpc, statut_conflict
+  // Equipe_metier_hub, Equipe_metier_sdpc, Equipe_metier_conflict
+  // Product_manager_hub, Product_manager_sdpc, Product_manager_conflict
   return {
     contexte: {
       hub: produit.contexte,
-      sdpc: sdpcData?.Contexte_projet ?? null,
-      source: null,
+      sdpc: null,
+      source: isManaged("Contexte_projet") ? "SDPC" : null,
       conflict: false
     },
     objectif: {
@@ -95,15 +100,15 @@ function buildFields(produit: Produit, sdpcData: ProduitSDPC | null): Record<str
     },
     enjeux: {
       hub: produit.enjeux,
-      sdpc: sdpcData?.Enjeux_projet ?? null,
-      source: "SDPC",
-      conflict: hasConflict(produit.enjeux, sdpcData?.Enjeux_projet ?? null, "Enjeux_projet")
+      sdpc: null,
+      source: isManaged("Enjeux_projet") ? "SDPC" : null,
+      conflict: false
     },
     acteursProjet: {
       hub: produit.acteurs,
-      sdpc: sdpcData?.Acteurs_projet ?? null,
-      source: "SDPC",
-      conflict: hasConflict(produit.acteurs, sdpcData?.Acteurs_projet ?? null, "Acteurs_projet")
+      sdpc: null,
+      source: isManaged("Acteurs_projet") ? "SDPC" : null,
+      conflict: false
     }
   };
 }

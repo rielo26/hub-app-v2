@@ -13,21 +13,10 @@ export function useFicheProduitViewModel(id: string | undefined) {
     enabled: Boolean(id)
   });
   const hubId = query.data?.hubId;
-  const hubQuery = useQuery({
-    queryKey: ["hub-produit", hubId],
-    queryFn: () => (hubId ? produitUseCase.getHUBFields(hubId) : Promise.resolve(null)),
-    enabled: Boolean(hubId)
-  });
   const historiqueQuery = useQuery({
     queryKey: ["historique", hubId],
     queryFn: () => (hubId ? produitUseCase.getHistorique(hubId) : Promise.resolve([])),
     enabled: Boolean(hubId)
-  });
-  const sdpcId = query.data?.sdpcId;
-  const sdpcQuery = useQuery({
-    queryKey: ["produit-sdpc", sdpcId],
-    queryFn: () => (sdpcId ? produitUseCase.getSDPCFields(sdpcId) : Promise.resolve(null)),
-    enabled: Boolean(sdpcId)
   });
   const statutMappingQuery = useQuery({
     queryKey: ["statut-mapping"],
@@ -62,7 +51,6 @@ export function useFicheProduitViewModel(id: string | undefined) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["produits"] }),
         queryClient.invalidateQueries({ queryKey: ["produit", id] }),
-        queryClient.invalidateQueries({ queryKey: ["hub-produit", hubId] }),
         queryClient.invalidateQueries({ queryKey: ["historique", hubId] })
       ]);
     }
@@ -75,7 +63,8 @@ export function useFicheProduitViewModel(id: string | undefined) {
       action: ResolveConflictAction;
       fieldKey: keyof ProduitHUBEditFields;
     }) => {
-      if (!hubId || !hubQuery.data) {
+      const sourceFields = query.data?.sourceFields;
+      if (!hubId || !sourceFields) {
         throw new Error("Donnees HUB indisponibles.");
       }
 
@@ -83,14 +72,12 @@ export function useFicheProduitViewModel(id: string | undefined) {
         hubId,
         fieldKey,
         action,
-        parseSourceFields(hubQuery.data.source_fields)
+        parseSourceFields(sourceFields)
       );
     },
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["produit", id] }),
-        queryClient.invalidateQueries({ queryKey: ["hub-produit", hubId] }),
-        queryClient.invalidateQueries({ queryKey: ["produit-sdpc", sdpcId] }),
         queryClient.invalidateQueries({ queryKey: ["historique", hubId] }),
         queryClient.invalidateQueries({ queryKey: ["produits"] })
       ]);
@@ -99,21 +86,14 @@ export function useFicheProduitViewModel(id: string | undefined) {
 
   return {
     produit: query.data ?? null,
-    hubData: hubQuery.data ?? null,
     historique: historiqueQuery.data ?? [],
-    sdpcData: sdpcQuery.data ?? null,
     statutMapping: statutMappingQuery.data ?? [],
     isLoading: query.isLoading,
-    isFetchingHub: hubQuery.isFetching,
-    isLoadingHub: hubQuery.isLoading,
     isLoadingHistorique: historiqueQuery.isLoading,
-    isLoadingSdpc: sdpcQuery.isLoading,
     isPatchingHub: patchMutation.isPending,
     isResolvingConflict: resolveConflictMutation.isPending,
     error: query.error,
-    hubError: hubQuery.error,
     historiqueError: historiqueQuery.error,
-    sdpcError: sdpcQuery.error,
     statutMappingError: statutMappingQuery.error,
     patchHubError: patchMutation.error,
     resolveConflictError: resolveConflictMutation.error,
