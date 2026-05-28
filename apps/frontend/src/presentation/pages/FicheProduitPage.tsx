@@ -84,7 +84,8 @@ function buildFields(produit: Produit): Record<string, FieldEntry> {
         hub: entry.hub,
         sdpc: entry.sdpc,
         source: entry.source === "SDPC" ? "SDPC" : null,
-        conflict: entry.conflict
+        conflict: entry.conflict,
+        lock: entry.lock
       };
     }
 

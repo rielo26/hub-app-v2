@@ -1,18 +1,32 @@
-import type { Produit } from "@hub/shared";
+import type { FieldDiff, Produit } from "@hub/shared";
 
 import { Field } from "../Field";
+import type { FieldEntry } from "../Field";
 import { Section } from "../Section";
 import { HUB_EDIT_FORM_ID } from "./InfoEdit";
+
+function toEntry(diff: FieldDiff | undefined, fallback: string | null): FieldEntry {
+  if (diff) {
+    return { hub: diff.hub, sdpc: diff.sdpc, source: diff.source === "SDPC" ? "SDPC" : null, conflict: diff.conflict };
+  }
+  return { hub: fallback, sdpc: null, source: null, conflict: false };
+}
+
+type ProduitWithDiff = Produit & { conflictDiff?: Record<string, FieldDiff> };
 
 export function EquipeTab({
   isEditing,
   produit,
+  onResolveField,
   onSubmit
 }: {
   isEditing: boolean;
-  produit: Produit;
+  produit: ProduitWithDiff;
+  onResolveField?: (key: string, winner: "hub" | "sdpc") => void;
   onSubmit: (formData: FormData) => void;
 }) {
+  const diff = produit.conflictDiff ?? {};
+
   if (isEditing) {
     return (
       <form
@@ -41,14 +55,18 @@ export function EquipeTab({
   return (
     <Section title="Acteurs et responsabilités">
       <div className="hf-field-grid">
-        <Field label="Équipe métier">{formatValue(produit.equipeMetier)}</Field>
-        <Field label="Product manager">{formatValue(produit.productManager)}</Field>
-        <Field label="Product owner">{formatValue(produit.productOwner)}</Field>
-        <Field label="Designer">{formatValue(produit.designer)}</Field>
-        <Field label="Architecte SI">{formatValue(produit.architecteSI)}</Field>
-        <Field label="Développeur">{formatValue(produit.developpeur)}</Field>
-        <Field label="Production">{formatValue(produit.production)}</Field>
-        <Field label="Acteurs métier SI applicatif">{formatValue(produit.acteursMetierSI)}</Field>
+        <Field label="Équipe métier" entry={toEntry(diff["Equipe_metier"], produit.equipeMetier)} fieldKey="Equipe_metier" onResolve={onResolveField} >
+          {produit.equipeMetier ?? "Non renseigné"}
+        </Field>
+        <Field label="Product manager" entry={toEntry(diff["Product_manager"], produit.productManager)} fieldKey="Product_manager" onResolve={onResolveField}>
+          {produit.productManager ?? "Non renseigné"}
+        </Field>
+        <Field label="Product owner">{produit.productOwner ?? "Non renseigné"}</Field>
+        <Field label="Designer">{produit.designer ?? "Non renseigné"}</Field>
+        <Field label="Architecte SI">{produit.architecteSI ?? "Non renseigné"}</Field>
+        <Field label="Développeur">{produit.developpeur ?? "Non renseigné"}</Field>
+        <Field label="Production">{produit.production ?? "Non renseigné"}</Field>
+        <Field label="Acteurs métier SI applicatif">{produit.acteursMetierSI ?? "Non renseigné"}</Field>
       </div>
     </Section>
   );

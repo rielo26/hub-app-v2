@@ -8,7 +8,7 @@ import type {
   FieldDiff,
   StatutMapping
 } from "@hub/shared";
-import { toNullableString } from "@hub/shared";
+import { FIELD_SOURCES, toNullableString } from "@hub/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 import { env } from "../config/env.js";
@@ -263,7 +263,11 @@ async function buildConflictDiff(gristService: GristService, record: ProduitRow)
     if (!sdpcKey) return diff;
     const hub = toNullableString(hubRecord.fields[hubKey]);
     const sdpc = toNullableString(sdpcRecord.fields[sdpcKey]);
-    diff[hubKey] = { hub, sdpc, source: sourceFields[hubKey] ?? "SDPC", conflict: hub !== null && sdpc !== null && hub !== sdpc };
+    const lock = FIELD_SOURCES[hubKey]?.lock ?? "source-priority";
+    const conflict = lock === "hub-master"
+      ? hub !== null && sdpc !== null && hub !== sdpc
+      : false;
+    diff[hubKey] = { hub, sdpc, source: sourceFields[hubKey] ?? "SDPC", conflict, lock };
     return diff;
   }, {});
 }

@@ -5,6 +5,7 @@ export type FieldEntry = {
   sdpc: string | null;
   source: "SDPC" | null;
   conflict: boolean;
+  lock?: "locked" | "source-priority" | "hub-master";
 };
 
 type FieldProps = {

@@ -247,7 +247,7 @@ export type Produit = {
   conflictDiff?: Record<string, FieldDiff>;
 };
 
-export type FieldDiff = { hub: string | null; sdpc: string | null; source: string; conflict: boolean };
+export type FieldDiff = { hub: string | null; sdpc: string | null; source: string; conflict: boolean; lock?: "locked" | "source-priority" | "hub-master" };
 
 export type StatutMapping = {
   statut_source: string;
@@ -281,4 +281,4 @@ export {
   toStringValue
 } from "./converters.js";
 export { FIELD_SOURCES } from "./field-sources.js";
-export type { FieldSource, SourceKey } from "./field-sources.js";
+export type { FieldSource, LockMode, SourceKey } from "./field-sources.js";

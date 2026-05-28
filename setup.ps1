@@ -64,11 +64,11 @@ if (-not (Test-Path $envFile)) {
 
     $gristKey = Read-Host "GRIST_API_KEY"
 
-    $gristUrl = Read-Host "GRIST_BASE_URL [Entree = http://localhost:47478]"
-    if ([string]::IsNullOrWhiteSpace($gristUrl)) { $gristUrl = "http://localhost:47478" }
+    $gristUrl = Read-Host "GRIST_BASE_URL [Entree = https://grist.data.atlas-sandbox.public-cloud.social.gouv.fr]"
+    if ([string]::IsNullOrWhiteSpace($gristUrl)) { $gristUrl = "https://grist.data.atlas-sandbox.public-cloud.social.gouv.fr" }
 
-    $gristDoc = Read-Host "GRIST_DOC_ID  [Entree = eY8d1GGmNPupVoukUWsScQ]"
-    if ([string]::IsNullOrWhiteSpace($gristDoc)) { $gristDoc = "eY8d1GGmNPupVoukUWsScQ" }
+    $gristDoc = Read-Host "GRIST_DOC_ID  [Entree = w34iqynTgVPmEo6orBruxW]"
+    if ([string]::IsNullOrWhiteSpace($gristDoc)) { $gristDoc = "w34iqynTgVPmEo6orBruxW" }
 
     @"
 NODE_ENV=development

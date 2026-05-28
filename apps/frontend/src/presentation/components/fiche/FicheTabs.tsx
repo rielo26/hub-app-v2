@@ -30,7 +30,7 @@ export function FicheTabs({
   }
 
   if (activeTab === "equipe") {
-    return <EquipeTab isEditing={isEditing} produit={produit} onSubmit={onSubmit} />;
+    return <EquipeTab isEditing={isEditing} produit={produit} onResolveField={onResolveField} onSubmit={onSubmit} />;
   }
 
   if (activeTab === "architecture") {

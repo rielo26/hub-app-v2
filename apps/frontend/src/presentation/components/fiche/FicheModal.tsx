@@ -57,8 +57,8 @@ export function FicheModal({
   }
 
   const isEditableTab = activeTab === "info" || activeTab === "equipe";
-  const conflictCount = Object.values((produit as { fields?: Record<string, { conflict?: boolean }> }).fields ?? {})
-    .filter((field) => field?.conflict).length;
+  const conflictCount = Object.values(produit.conflictDiff ?? {})
+    .filter((d) => d.conflict).length;
 
   return (
     <article className="hf-modal">
@@ -68,6 +68,11 @@ export function FicheModal({
           <div className="hf-title-row">
             <h2>{produit.nom}</h2>
             <StatutPill statut={produit.statut} />
+            {produit.conflictDiff?.["statut"]?.conflict ? (
+              <span className="hf-source-pill hf-source-pill--conflict" title={`Statut SDPC : ${produit.conflictDiff["statut"].sdpc}`}>
+                Conflit statut
+              </span>
+            ) : null}
           </div>
           <p>{produit.contexte ?? "Aucun contexte renseigné."}</p>
         </div>
